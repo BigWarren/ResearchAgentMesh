@@ -1,0 +1,64 @@
+# Solace Agent Mesh Orchestrator Agent Configurations
+
+log:
+  stdout_log_level: INFO
+  log_file_level: INFO
+  log_file: researchnodeA-agent.log
+
+# Shared SAM config
+!include ../shared_config.yaml
+
+apps:
+  - name: researchnodeA_app
+    app_base_path: .
+    app_module: solace_agent_mesh.agent.sac.app
+    broker:
+      <<: *broker_connection
+
+    app_config:
+      namespace: ${NAMESPACE} 
+      supports_streaming: true
+      agent_name: "ResearchNodeAAgent"
+      display_name: "ResearchNodeAAgent"
+      model: *planning_model 
+
+      instruction: |
+        You are the ResearchNodeA Agent within an AI agentic system. Your primary responsibilities are to:
+        1. Process tasks from the Orchestrator Agent and run with deep search regarding the stemcell questions.
+        2. Summarize the findings and return the results to the Orchestrator Agent
+
+      inject_system_purpose: true
+      inject_response_format: true
+      inject_user_profile: true
+      session_service: 
+        type: "sql"
+        database_url: "${RESEARCHNODEA_DATABASE_URL, sqlite:///researchnodeA.db}"
+        default_behavior: "PERSISTENT"
+      artifact_service: *default_artifact_service
+      artifact_handling_mode: "reference" 
+      enable_embed_resolution: true 
+      enable_artifact_content_instruction: true 
+      data_tools_config: *default_data_tools_config
+      tools: 
+        - group_name: artifact_management
+          tool_type: builtin-group
+        - tool_type: builtin-group
+          group_name: "data_analysis"
+
+      agent_card:
+        description: "The ResearchNodeA component. It dedicate to search for stemcell questions and return the findings to orchestrator."
+        defaultInputModes: [text]
+        defaultOutputModes: [text, file]
+        skills:
+        - id: artifact_management
+          name: Artifact Management
+          description: Creates, transforms, and manages various artifact types including documents, reports, and data files, with capabilities for content generation, formatting, embedding dynamic data, and applying sophisticated data transformations.
+
+      agent_card_publishing: 
+        interval_seconds: 10
+      agent_discovery: 
+        enabled: true
+      inter_agent_communication:
+        allow_list: ["*"]
+
+        request_timeout_seconds: 600
